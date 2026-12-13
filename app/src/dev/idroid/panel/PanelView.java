@@ -26,7 +26,9 @@ import android.view.MotionEvent;
 import android.view.PointerIcon;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -79,12 +81,11 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     private final float defaultAspect;
     /**
      * A watch: its panel is small, as a watch's is, with round corners, in a case (WatchCase).
-     * WATCH_FILL leaves room for the case and crown while keeping the display easy to read.
+     * The size setting leaves room for the case and crown while keeping the display easy to read.
      * Fractional scaling avoids shrinking the screen to the next integer pixel multiple.
      */
     private final boolean watch;
     private final boolean mac;
-    private static final float WATCH_FILL = 0.80f;
     static final float WATCH_CORNER = 0.2f;
     private volatile float pixelScale;  // this screen's pixels for one of the panel's
     /**
@@ -363,6 +364,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
+        endFling();
         boolean hasExternal;
         synchronized (lock) {
             surfaceReady = false;
@@ -442,8 +444,12 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             }
         }
         float w = Math.min(width, height * aspect), h;
+        int defaultSize = watch ? 80 : 100;
+        int size = getContext().getSharedPreferences("panel-size", Context.MODE_PRIVATE)
+                .getInt(Device.current(getContext()).name(), defaultSize);
+        int maxSize = watch ? 80 : 100;
+        w *= Math.max(50, Math.min(maxSize, size)) / 100f;
         if (watch) {
-            w *= WATCH_FILL;
             if (panelWidth == 0) panelWidth = Device.WATCH.panelWidth;
         }
         h = w / aspect;
@@ -501,6 +507,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     /** Every touch iOS has of this view ends, cancelled where it last was; the side button held by one, too. */
     void cancelTouches() {
+        endFling();
         if (link == null) return;
         long now = SystemClock.uptimeMillis() * 1000000L;  // the clock of a touch's own time
         for (int f = 0; f < MAX_FINGERS; f++) {
@@ -524,6 +531,10 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     /** The panel's rectangle in this view, and how many of this screen's pixels one of its own is. */
     void screen(RectF out) {
         synchronized (lock) { out.set(screen); }
+    }
+
+    long displayedFrames() {
+        synchronized (lock) { return DisplayLink.frames() + linkFrames; }
     }
 
     float pixelScale() {
@@ -1057,6 +1068,50 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     // ---- touches ----
 
+    // Android 12 and 13 keep the last MOVE's velocity on UP. Apply the tracker's
+    // stopped-pointer timeout at lift, too.
+    private static final long POINTER_STOPPED_MS = 40;
+    private VelocityTracker velocity;
+    private float startX, startY;
+    private long lastMoveAt;
+
+    private void endFling() {
+        DisplayLink.fling(this, false);
+        if (velocity != null) velocity.recycle();
+        velocity = null;
+    }
+
+    // Only single-finger flings. A tap, holding still before lifting or adding another
+    // finger leaves presentation alone. Never delay a new touch behind a previous fling.
+    private void trackFling(MotionEvent e) {
+        if (mac || watch || !DisplayLink.LOADED || Build.VERSION.SDK_INT < 31) return;
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            endFling();
+            velocity = VelocityTracker.obtain();
+            startX = e.getX();
+            startY = e.getY();
+            lastMoveAt = -1;
+        } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+            endFling();
+        }
+        if (velocity == null) return;
+        velocity.addMovement(e);
+        if (action == MotionEvent.ACTION_MOVE) {
+            lastMoveAt = e.getEventTime();
+        } else if (action == MotionEvent.ACTION_UP) {
+            ViewConfiguration config = ViewConfiguration.get(getContext());
+            velocity.computeCurrentVelocity(1000);
+            double speed = Math.hypot(velocity.getXVelocity(), velocity.getYVelocity());
+            if (lastMoveAt >= 0 && e.getEventTime() - lastMoveAt <= POINTER_STOPPED_MS
+                    && speed >= config.getScaledMinimumFlingVelocity()
+                    && Math.hypot(e.getX() - startX, e.getY() - startY) > config.getScaledTouchSlop())
+                DisplayLink.fling(this, true);
+            velocity.recycle();
+            velocity = null;
+        }
+    }
+
     private int fingerOf(int pointerId, boolean assign) {
         for (int f = 0; f < MAX_FINGERS; ++f)
             if (pointerOfFinger[f] == pointerId) return f;
@@ -1147,6 +1202,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     boolean backStart(float touchX, float touchY) {
         if (!showsIos()) return false;
         if (backFinger >= 0) return true;  // the last one is still ending
+        endFling();
         int f = fingerOf(SYNTHETIC, true);
         if (f < 0) return true;  // every finger down
         backFinger = f;
@@ -1401,6 +1457,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             return true;
         }
         if (zoomButton != null && zoomTouch(e)) return true;
+        trackFling(e);
         switch (action) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {

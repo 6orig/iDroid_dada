@@ -50,6 +50,29 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           xcrun --sdk iphoneos --show-sdk-version
 
+      # Fail early on app resource/Java errors, before the expensive graphics builds.
+      - name: Validate Android UI
+        run: |
+          set -o pipefail
+          SDK="$ANDROID_HOME"
+          BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
+          JAR="$SDK/platforms/android-36/android.jar"
+          mkdir -p build/ui-check/gen build/ui-check/classes
+          check_ui() {
+            "$BT/aapt2" compile --dir app/res -o build/ui-check/res.zip
+            "$BT/aapt2" link --debug-mode -o build/ui-check/base.apk -I "$JAR" \
+              --manifest app/AndroidManifest.xml --java build/ui-check/gen build/ui-check/res.zip
+            javac --release 8 -Xlint:-options -cp "$JAR" -d build/ui-check/classes \
+              $(find app/src build/ui-check/gen -name '*.java')
+          }
+          if ! check_ui 2>&1 | tee build/ui-check.log; then
+            tail -30 build/ui-check.log | while IFS= read -r line; do
+              line=${line//%/%25}; line=${line//$'\r'/%0D}
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+
       - uses: actions/setup-go@v7
         with:
           go-version-file: tools/fwprep/go.mod
@@ -153,12 +176,17 @@ jobs:
           fi
 
       - name: APK
+        env:
+          VERSION_NAME: 0.7-custom
         run: |
           set -o pipefail
           # Surface the failure in a check annotation as well as the full Actions log.
           if ! scripts/build-apk.sh 2>&1 | tee build/apk.log; then
             echo "::error::APK build failed. See the APK step log."
-            tail -30 build/apk.log
+            tail -25 build/apk.log | while IFS= read -r line; do
+              line=${line//%/%25}; line=${line//$'\r'/%0D}
+              echo "::error::$line"
+            done
             exit 1
           fi
           # Every component must be present. A fork with no version tags or history still

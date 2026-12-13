@@ -48,7 +48,7 @@ final class Ui {
         ok = a.getColor(R.color.ok);
         warn = a.getColor(R.color.warn);
         error = a.getColor(R.color.error);
-        radius = dp(12);
+        radius = dp(24);
         rowHeight = dp(52);
     }
 

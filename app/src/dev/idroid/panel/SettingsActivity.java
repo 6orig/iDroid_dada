@@ -221,6 +221,35 @@ public final class SettingsActivity extends Activity {
             // The default is worth knowing only while these still are; a choice just made says what it takes.
             ui.footer(screen, hint != null ? hint : getString(R.string.display_next_boot));
         }
+        LinearLayout sizing = group(getString(R.string.screen_size_title));
+        final Device sizedDevice = current;
+        final int sizeMax = current == Device.WATCH ? 80 : 100;
+        final android.content.SharedPreferences sizes = getSharedPreferences("panel-size", MODE_PRIVATE);
+        int selectedSize = Math.max(50, Math.min(sizeMax, sizes.getInt(current.name(), sizeMax)));
+        TextView sizeText = ui.label(sizing, getString(R.string.screen_size_value, selectedSize), 15, ui.textPrimary);
+        sizeText.setPadding(dp(16), dp(12), dp(16), 0);
+        android.widget.SeekBar sizeBar = new android.widget.SeekBar(this);
+        sizeBar.setMax(sizeMax - 50);
+        sizeBar.setProgress(selectedSize - 50);
+        sizeBar.setPadding(dp(16), 0, dp(16), dp(8));
+        sizeBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar seek, int value, boolean fromUser) {
+                sizeText.setText(getString(R.string.screen_size_value, value + 50));
+                if (fromUser) sizes.edit().putInt(sizedDevice.name(), value + 50).apply();
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar seek) { }
+            public void onStopTrackingTouch(android.widget.SeekBar seek) { }
+        });
+        sizing.addView(sizeBar);
+        ui.footer(sizing, getString(R.string.screen_size_detail));
+        LinearLayout performance = group(getString(R.string.performance_title));
+        row(performance, getString(R.string.performance_profiles), getString(R.string.performance_profiles_detail),
+                v -> choosePerformanceProfile());
+        android.content.SharedPreferences panelPrefs = getSharedPreferences("panel", MODE_PRIVATE);
+        boolean overlay = panelPrefs.getBoolean("performance_overlay", false);
+        ui.switchRow(performance, getString(R.string.performance_overlay), getString(R.string.performance_overlay_detail),
+                overlay, (button, checked) -> panelPrefs.edit().putBoolean("performance_overlay", checked).apply());
+        ui.footer(performance, getString(R.string.performance_warning));
         g = group(getString(R.string.panel_brightness));
         android.widget.SeekBar brightness = new android.widget.SeekBar(this);
         android.widget.Switch follow = WindowBrightness.controls(this, null, brightness);
@@ -231,21 +260,10 @@ public final class SettingsActivity extends Activity {
         bar.leftMargin = bar.rightMargin = dp(16);
         bar.bottomMargin = dp(12);
         g.addView(brightness, bar);
-        float allowed = Gpu.allowedRate(this, false);
-        if (allowed > Gpu.CAP_HZ + 1) {
-            // A screen faster than 60 Hz: iOS draws at its rate unless limited here.
-            android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
-            boolean on = prefs.getBoolean(Gpu.CAP_60, false);
-            LinearLayout rate = group(null);
-            ui.switchRow(rate, getString(R.string.settings_cap60),
-                    on ? getString(R.string.settings_cap60_on)
-                       : getString(R.string.settings_cap60_off, Math.round(allowed)), on,
-                    (button, checked) -> {
-                        prefs.edit().putBoolean(Gpu.CAP_60, checked).apply();
-                        button.post(this::render);
-                    });
-            ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
-        }
+        Gpu.RefreshMode refresh = Gpu.RefreshMode.current(this);
+        LinearLayout rate = group(null);
+        row(rate, getString(R.string.settings_refresh), getString(refresh.detail), v -> chooseRefreshMode(refresh));
+        ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
         if (Gpu.carriesTurnip(this)) {
             Gpu.TurnipMode mode = Gpu.TurnipMode.current(this);
             LinearLayout gpu = group(null);
@@ -263,6 +281,10 @@ public final class SettingsActivity extends Activity {
                                 | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
                                 | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
             });
+            android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
+            ui.switchRow(guest, getString(R.string.nav_button), getString(R.string.nav_button_detail),
+                    prefs.getBoolean(QuickButton.ENABLED, false),
+                    (button, checked) -> prefs.edit().putBoolean(QuickButton.ENABLED, checked).apply());
             row(guest, getString(R.string.clip_title), getString(R.string.clip_detail), v -> GuestClipboard.menu(this));
         }
         g = group(null);
@@ -276,6 +298,32 @@ public final class SettingsActivity extends Activity {
         g = group(null);
         row(g, getString(R.string.settings_about), null, v -> go(Page.ABOUT));
         row(g, getString(R.string.settings_licenses), null, v -> go(Page.LICENSES));
+    }
+
+    private void chooseRefreshMode(Gpu.RefreshMode current) {
+        Gpu.RefreshMode[] modes = Gpu.RefreshMode.values();
+        String[] labels = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) labels[i] = getString(modes[i].label);
+        ui.choose(getString(R.string.settings_refresh), labels, current.ordinal(), which -> {
+            modes[which].save(this);
+            render();
+        });
+    }
+
+    private void choosePerformanceProfile() {
+        String[] labels = {getString(R.string.profile_saver), getString(R.string.profile_balanced),
+                getString(R.string.profile_quality)};
+        ui.choose(getString(R.string.performance_profiles), labels, -1, which -> {
+            Gpu.RefreshMode rate = which == 0 ? Gpu.RefreshMode.HZ30
+                    : which == 1 ? Gpu.RefreshMode.HZ60 : Gpu.RefreshMode.AUTO;
+            rate.save(this);
+            getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE).edit()
+                    .putInt(PhoneDisplay.SCALE, which == 0 ? 2 : 3).apply();
+            // These are conservative presets; the separate Turnip mode remains user-selectable.
+            if (Gpu.carriesTurnip(this)) Gpu.TurnipMode.SAFE.save(this);
+            android.widget.Toast.makeText(this, R.string.performance_saved, android.widget.Toast.LENGTH_LONG).show();
+            render();
+        });
     }
 
     private void chooseTurnipMode(Gpu.TurnipMode current) {

@@ -23,6 +23,53 @@ public final class MainActivity extends Activity {
     /** Wait before re-hiding unexpectedly visible bars so transient swipe peeks are not fought. */
     private static final long IMMERSIVE_REHIDE_DELAY_MS = 2000;
 
+    private final android.os.Handler performanceHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private android.widget.TextView performanceOverlay;
+    private long previousFrames, previousSample;
+    private boolean heatWarned;
+    private final Runnable performanceTick = new Runnable() {
+        @Override public void run() {
+            if (!resumed || panel == null) return;
+            long now = android.os.SystemClock.elapsedRealtime(), frames = panel.displayedFrames();
+            long fps = previousSample == 0 || now <= previousSample ? 0
+                    : Math.max(0, (frames - previousFrames) * 1000 / (now - previousSample));
+            previousFrames = frames;
+            previousSample = now;
+            int thermal = -1;
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
+                if (power != null) thermal = power.getCurrentThermalStatus();
+                if (thermal >= android.os.PowerManager.THERMAL_STATUS_SEVERE && !heatWarned) {
+                    heatWarned = true;
+                    android.widget.Toast.makeText(MainActivity.this, R.string.thermal_alert,
+                            android.widget.Toast.LENGTH_LONG).show();
+                } else if (thermal < android.os.PowerManager.THERMAL_STATUS_MODERATE) heatWarned = false;
+            }
+            if (performanceOverlay != null) {
+                String[] levels = getResources().getStringArray(R.array.diag_heat);
+                String heat = thermal >= 0 && thermal < levels.length ? levels[thermal]
+                        : getString(R.string.thermal_unknown);
+                performanceOverlay.setText(getString(R.string.overlay_info, fps, heat));
+            }
+            performanceHandler.postDelayed(this, 2000);
+        }
+    };
+
+    private void installPerformanceOverlay() {
+        if (!getSharedPreferences("panel", MODE_PRIVATE).getBoolean("performance_overlay", false)) return;
+        performanceOverlay = new android.widget.TextView(this);
+        performanceOverlay.setTextColor(android.graphics.Color.WHITE);
+        performanceOverlay.setTextSize(12);
+        performanceOverlay.setBackgroundColor(0xB8000000);
+        int pad = (int) (8 * getResources().getDisplayMetrics().density);
+        performanceOverlay.setPadding(pad, pad, pad, pad);
+        android.widget.FrameLayout.LayoutParams p = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.END);
+        p.topMargin = pad * 3;
+        addContentView(performanceOverlay, p);
+    }
+
     private PanelLink link;
     private AudioLink sound;
     private CameraLink camera;
@@ -121,6 +168,7 @@ public final class MainActivity extends Activity {
             setContentView(Build.VERSION.SDK_INT >= 30 ? aboveNavigationBar(panel) : panel);
             if (hasPip(this)) panel.onLayout(this::updatePip);
         }
+        installPerformanceOverlay();
         if (Build.VERSION.SDK_INT >= 30) installImmersiveInsetsListener();
         applyImmersiveMode();
         if (Build.VERSION.SDK_INT >= 34) followBackGestures();
@@ -450,6 +498,7 @@ public final class MainActivity extends Activity {
     public void onPictureInPictureModeChanged(boolean small, android.content.res.Configuration config) {
         super.onPictureInPictureModeChanged(small, config);
         if (panel == null) return;
+        if (quickActions != null) quickActions.setActive(resumed && !small);
         // The panel and audio stay connected until onStop. Release capture while minimized.
         if (small) {
             panel.cancelTouches();
@@ -470,6 +519,10 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        previousSample = 0;
+        performanceHandler.removeCallbacks(performanceTick);
+        performanceHandler.post(performanceTick);
+        if (quickActions != null) quickActions.setActive(!isInPictureInPictureMode());
         if (panel != null && !isInPictureInPictureMode()) openCameraLink();
         updatePip();
         WindowBrightness.apply(this);
@@ -479,10 +532,11 @@ public final class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        performanceHandler.removeCallbacks(performanceTick);
         View decor = getWindow().peekDecorView();
         if (decor != null) decor.removeCallbacks(reapplyImmersive);
         pendingQuickActions = false;
-        if (quickActions != null) quickActions.close();
+        if (quickActions != null) quickActions.setActive(false);
         super.onPause();
     }
 
