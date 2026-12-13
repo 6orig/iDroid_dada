@@ -143,7 +143,7 @@
     <string name="local_open">打开本地 IPSW</string>
     <string name="local_install">正在从本地 IPSW 准备系统</string>
     <string name="local_cancel">取消准备</string>
-    <string name="local_hint">请选择手机本地的原始 iPhone 14 IPSW。首次安装可能仍需联网获取少量 Apple 密钥数据。</string>
+    <string name="local_hint">请选择与所选系统和版本匹配的原始 IPSW。修改过或不受支持的镜像会被拒绝。首次安装可能仍需联网获取少量 Apple 密钥数据。</string>
 
 
     <!-- 设置（SettingsActivity），长按 App 图标进入。 -->
@@ -167,6 +167,10 @@
     <string name="settings_refresh">刷新率</string>
     <string name="settings_refresh_auto">自动</string>
     <string name="settings_refresh_auto_detail">自动：按此屏幕的刷新率绘制</string>
+    <string name="settings_refresh_120">最高 120 Hz</string>
+    <string name="settings_refresh_120_detail">最高 120 Hz：设备支持时更流畅，但可能更耗电、更热</string>
+    <string name="settings_refresh_90">最高 90 Hz</string>
+    <string name="settings_refresh_90_detail">最高 90 Hz：兼顾流畅度和功耗</string>
     <string name="settings_refresh_60">60 Hz</string>
     <string name="settings_refresh_60_detail">60 Hz：画面更平稳，也更省电</string>
     <string name="settings_refresh_30">30 Hz（低配设备）</string>

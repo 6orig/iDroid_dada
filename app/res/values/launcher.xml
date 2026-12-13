@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="app_name">iDroid Pro</string>
-    <string name="launcher_eyebrow">iDROID PRO · 0.8.1</string>
+    <string name="launcher_eyebrow">iDROID PRO · 1.0</string>
     <string name="launcher_title">Choose a system</string>
     <string name="launcher_description">Choose what to start. Each system needs its own setup and firmware.</string>
     <string name="launcher_systems">Your systems</string>
@@ -17,6 +17,13 @@
     <string name="performance_profiles_detail">Choose a refresh rate and iPhone rendering quality preset</string>
     <string name="profile_saver">Battery saver · 30 Hz, iPhone 2×</string>
     <string name="profile_balanced">Balanced · 60 Hz, iPhone 3×</string>
+    <string name="profile_fast">Performance · 60 Hz, iPhone 2× (less sharp)</string>
+    <string name="gpu_graphics_title">Graphics troubleshooting</string>
+    <string name="gpu_driver_title">GPU driver order</string>
+    <string name="gpu_driver_auto">Auto · last working driver first</string>
+    <string name="gpu_driver_system">System driver first</string>
+    <string name="gpu_driver_turnip">Turnip first · experimental</string>
+    <string name="gpu_driver_detail">The other driver is tried if the first fails to start. Changes apply at the next guest boot. Switching drivers may help artifacts, but is not guaranteed.</string>
     <string name="profile_quality">Quality · Auto refresh, iPhone 3×</string>
     <string name="performance_saved">Profile saved. Restart the guest to apply.</string>
     <string name="performance_overlay">Performance overlay</string>

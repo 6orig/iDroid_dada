@@ -268,6 +268,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         status = "";
         statusDetail = "";
         draw();
+        post(this::keepMoving);
     }
 
     void setLink(PanelLink link) {
@@ -817,7 +818,9 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         synchronized (lock) {
             long now = SystemClock.uptimeMillis();
             boolean up = up(now);
-            moving = (surfaceReady || externalHolder != null) && (splashStart == 0 ? !up
+            // A failed boot shows a static error, not the animated splash. Avoid an idle
+            // display-rate redraw loop until a new boot clears the failure.
+            moving = !failed && (surfaceReady || externalHolder != null) && (splashStart == 0 ? !up
                     : splashFade != 0 || up || now - splashStart < (long) (BootAnimation.INTRO * 1000));
         }
         if (moving && !ticking) {

@@ -154,7 +154,7 @@
     <string name="local_no_picker">No file picker is available on this device.</string>
     <string name="local_install">Preparing from local IPSW</string>
     <string name="local_cancel">Cancel preparation</string>
-    <string name="local_hint">Select the original iPhone 14 IPSW from local storage. Small Apple key requests may still be needed.</string>
+    <string name="local_hint">Select the original IPSW for the selected system and version. Modified or unsupported images are rejected. Small Apple key requests may still be needed.</string>
 
 
     <!-- The settings (SettingsActivity), from a long press on the app's icon. -->
@@ -178,6 +178,10 @@
     <string name="settings_refresh">Refresh rate</string>
     <string name="settings_refresh_auto">Auto</string>
     <string name="settings_refresh_auto_detail">Auto: draws as fast as this screen refreshes</string>
+    <string name="settings_refresh_120">Up to 120 Hz</string>
+    <string name="settings_refresh_120_detail">Up to 120 Hz: smoother when supported; may use more power and generate heat</string>
+    <string name="settings_refresh_90">Up to 90 Hz</string>
+    <string name="settings_refresh_90_detail">Up to 90 Hz: a compromise between smoothness and power</string>
     <string name="settings_refresh_60">60 Hz</string>
     <string name="settings_refresh_60_detail">60 Hz: steadier motion and less battery use</string>
     <string name="settings_refresh_30">30 Hz (low-end devices)</string>

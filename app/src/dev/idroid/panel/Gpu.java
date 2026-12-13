@@ -210,6 +210,24 @@ final class Gpu {
         return Probe.REFUSED;
     }
 
+    /** The first GPU driver to try. The alternate remains a fallback if startup fails. */
+    enum DriverPreference {
+        AUTO(R.string.gpu_driver_auto), SYSTEM_FIRST(R.string.gpu_driver_system),
+        TURNIP_FIRST(R.string.gpu_driver_turnip);
+
+        private static final String PREF = "gpu_driver_preference";
+        final int label;
+        DriverPreference(int label) { this.label = label; }
+        static DriverPreference current(Context c) {
+            String value = c.getSharedPreferences("panel", Context.MODE_PRIVATE).getString(PREF, AUTO.name());
+            if (value == null) return AUTO;
+            try { return valueOf(value); } catch (IllegalArgumentException e) { return AUTO; }
+        }
+        void save(Context c) {
+            c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putString(PREF, name()).apply();
+        }
+    }
+
     /**
      * The drivers to try, in order: false for the device's own, true for Turnip. Turnip only
      * where the package carries it; first if it worked last or macOS lost the system GPU early, with
@@ -219,7 +237,8 @@ final class Gpu {
      */
     private static List<Boolean> drivers(Context c, File home) {
         boolean carried = carriesTurnip(c);
-        boolean preferTurnip = carried && home != null && preferTurnip(home, stamp(c), Device.current(c));
+        boolean remembered = carried && home != null && preferTurnip(home, stamp(c), Device.current(c));
+        boolean preferTurnip = GraphicsPolicy.preferTurnip(DriverPreference.current(c).name(), carried, remembered);
         List<Boolean> order = new ArrayList<>();
         order.add(preferTurnip);
         if (carried) order.add(!preferTurnip);
@@ -400,7 +419,7 @@ final class Gpu {
         // paces its frames at the limit and PanelView asks the panel for its reported rate.
         float allowed = allowedRate(c, false);
         int limit = RefreshMode.current(c).hz;
-        if (limit > 0 && allowed > limit) allowed = limit;
+        allowed = GraphicsPolicy.capRate(allowed, limit);
         if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
         return o;
     }
@@ -412,6 +431,8 @@ final class Gpu {
      */
     enum RefreshMode {
         AUTO(R.string.settings_refresh_auto, R.string.settings_refresh_auto_detail, 0),
+        HZ120(R.string.settings_refresh_120, R.string.settings_refresh_120_detail, 120),
+        HZ90(R.string.settings_refresh_90, R.string.settings_refresh_90_detail, 90),
         HZ60(R.string.settings_refresh_60, R.string.settings_refresh_60_detail, 60),
         HZ30(R.string.settings_refresh_30, R.string.settings_refresh_30_detail, 30);
 

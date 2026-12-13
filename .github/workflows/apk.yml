@@ -64,6 +64,10 @@ jobs:
               --manifest app/AndroidManifest.xml --java build/ui-check/gen build/ui-check/res.zip
             javac --release 8 -Xlint:-options -cp "$JAR" -d build/ui-check/classes \
               $(find app/src build/ui-check/gen -name '*.java')
+            javac --release 8 -cp build/ui-check/classes -d build/ui-check/classes \
+              tests/android/GraphicsPolicyTest.java tests/android/PhoneDisplayTest.java
+            java -cp build/ui-check/classes dev.idroid.panel.GraphicsPolicyTest
+            java -cp build/ui-check/classes dev.idroid.panel.PhoneDisplayTest
           }
           if ! check_ui 2>&1 | tee build/ui-check.log; then
             tail -30 build/ui-check.log | while IFS= read -r line; do
@@ -181,7 +185,7 @@ jobs:
 
       - name: APK
         env:
-          VERSION_NAME: 0.8.1
+          VERSION_NAME: 1.0
         run: |
           set -o pipefail
           # Surface the failure in a check annotation as well as the full Actions log.
@@ -230,8 +234,8 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             TAG="build-${GITHUB_SHA:0:7}-${GITHUB_RUN_ID}"
             gh release create "$TAG" out/*.apk out/*.sha256 --target "$GITHUB_SHA" \
-              --title "iDroid Pro 0.8.1 (${GITHUB_SHA:0:7})" --prerelease \
-              --notes "iDroid Pro 0.8.1, based on iDroid 0.7.1. Development build from $GITHUB_SHA. If no signing key is configured, this APK uses a run-specific key and may not install over another build."
+              --title "iDroid Pro 1.0 (${GITHUB_SHA:0:7})" --prerelease \
+              --notes "iDroid Pro 1.0, based on iDroid 0.7.1. Development build from $GITHUB_SHA. If no signing key is configured, this APK uses a run-specific key and may not install over another build."
             exit
           fi
           TAG=$GITHUB_REF_NAME

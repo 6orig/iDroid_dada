@@ -273,10 +273,12 @@ public final class SettingsActivity extends Activity {
         ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
         if (Gpu.carriesTurnip(this)) {
             Gpu.TurnipMode mode = Gpu.TurnipMode.current(this);
-            LinearLayout gpu = group(null);
+            Gpu.DriverPreference driver = Gpu.DriverPreference.current(this);
+            LinearLayout gpu = group(getString(R.string.gpu_graphics_title));
+            row(gpu, getString(R.string.gpu_driver_title), getString(driver.label), v -> chooseGpuDriver(driver));
             row(gpu, getString(R.string.settings_turnip_mode),
                     getString(R.string.settings_turnip_detail, getString(mode.label)), v -> chooseTurnipMode(mode));
-            ui.footer(gpu, Device.current(this).words(getString(R.string.display_next_boot)));
+            ui.footer(gpu, getString(R.string.gpu_driver_detail));
         }
         if (Device.current(this) == Device.PHONE) {
             // The features of the running iOS, apart from how it is shown.
@@ -339,16 +341,25 @@ public final class SettingsActivity extends Activity {
 
     private void choosePerformanceProfile() {
         String[] labels = {getString(R.string.profile_saver), getString(R.string.profile_balanced),
-                getString(R.string.profile_quality)};
+                getString(R.string.profile_quality), getString(R.string.profile_fast)};
         ui.choose(getString(R.string.performance_profiles), labels, -1, which -> {
             Gpu.RefreshMode rate = which == 0 ? Gpu.RefreshMode.HZ30
-                    : which == 1 ? Gpu.RefreshMode.HZ60 : Gpu.RefreshMode.AUTO;
+                    : which == 1 || which == 3 ? Gpu.RefreshMode.HZ60 : Gpu.RefreshMode.AUTO;
             rate.save(this);
             getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE).edit()
-                    .putInt(PhoneDisplay.SCALE, which == 0 ? 2 : 3).apply();
-            // These are conservative presets; the separate Turnip mode remains user-selectable.
-            if (Gpu.carriesTurnip(this)) Gpu.TurnipMode.SAFE.save(this);
+                    .putInt(PhoneDisplay.SCALE, which == 0 || which == 3 ? 2 : 3).apply();
+            // Driver and compression choices are independent; keep the user's troubleshooting settings.
             android.widget.Toast.makeText(this, R.string.performance_saved, android.widget.Toast.LENGTH_LONG).show();
+            render();
+        });
+    }
+
+    private void chooseGpuDriver(Gpu.DriverPreference current) {
+        Gpu.DriverPreference[] values = Gpu.DriverPreference.values();
+        String[] labels = new String[values.length];
+        for (int i = 0; i < values.length; i++) labels[i] = getString(values[i].label);
+        ui.choose(getString(R.string.gpu_driver_title), labels, current.ordinal(), which -> {
+            values[which].save(this);
             render();
         });
     }
