@@ -25,4 +25,9 @@
     <string name="overlay_info">%1$d frames/s · %2$s</string>
     <string name="thermal_unknown">Thermal status unavailable</string>
     <string name="thermal_alert">Device is overheating. Stop the guest and let the phone cool down.</string>
+    <string name="firmware_storage_title">Firmware storage</string>
+    <string name="firmware_storage_clear">Remove downloaded firmware files</string>
+    <string name="firmware_storage_size">Up to %1$s downloaded for this system</string>
+    <string name="firmware_storage_confirm">Remove downloaded source files for this system? The installed system and its data stay. Reinstalling may require another download.</string>
+    <string name="firmware_storage_busy">Wait for the download or installation to finish first.</string>
 </resources>

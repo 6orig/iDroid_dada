@@ -49,7 +49,7 @@ final class Ui {
         warn = a.getColor(R.color.warn);
         error = a.getColor(R.color.error);
         radius = dp(24);
-        rowHeight = dp(52);
+        rowHeight = dp(64);
     }
 
     int dp(float v) {
@@ -116,7 +116,8 @@ final class Ui {
      */
     LinearLayout card(LinearLayout body, String heading, int stroke) {
         if (heading != null) {
-            TextView h = label(body, heading.toUpperCase(Locale.getDefault()), 13, textSecondary);
+            TextView h = label(body, heading, 14, accent);
+            h.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             h.setPadding(dp(16), dp(24), dp(16), 0);
         }
         LinearLayout g = new LinearLayout(a);
@@ -148,8 +149,8 @@ final class Ui {
         if (click != null) r.setOnClickListener(click);
         LinearLayout texts = new LinearLayout(a);
         texts.setOrientation(LinearLayout.VERTICAL);
-        label(texts, label, 17, textPrimary);
-        TextView d = detail != null ? label(texts, detail, 13, textSecondary) : null;
+        label(texts, label, 16, textPrimary);
+        TextView d = detail != null ? label(texts, detail, 14, textSecondary) : null;
         r.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         r.addView(chevron());
         group.addView(r);
@@ -172,8 +173,8 @@ final class Ui {
         }
         LinearLayout texts = new LinearLayout(a);
         texts.setOrientation(LinearLayout.VERTICAL);
-        label(texts, label, 17, textPrimary);
-        if (detail != null) label(texts, detail, 13, textSecondary);
+        label(texts, label, 16, textPrimary);
+        if (detail != null) label(texts, detail, 14, textSecondary);
         r.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         r.addView(control);
         group.addView(r);

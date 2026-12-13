@@ -80,17 +80,17 @@ public final class SettingsActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(8), dp(12), dp(16), dp(4));
         back = new TextView(this);
-        back.setText("‹");
-        back.setTextSize(34);
+        back.setText("←");
+        back.setTextSize(24);
         back.setTextColor(GREEN);
-        back.setPadding(dp(8), 0, dp(12), dp(4));
+        back.setPadding(dp(12), dp(8), dp(12), dp(8));
         back.setContentDescription(getString(R.string.back));
         back.setOnClickListener(v -> goBack());
         bar.addView(back);
         title = new TextView(this);
         title.setTextSize(28);
         title.setTextColor(WHITE);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setSingleLine();
         title.setEllipsize(TextUtils.TruncateAt.END);
         bar.addView(title);
@@ -170,6 +170,13 @@ public final class SettingsActivity extends Activity {
             boolean now = d == current;
             String detail = d.system + " " + d.version + (now ? " · " + getString(R.string.settings_device_current) : "");
             row(g, d.name, detail, v -> { if (!now) switchTo(d); });
+        }
+        long cachedFirmware = FirmwareDownload.have(this);
+        if (current.installed(this) && cachedFirmware > 0) {
+            LinearLayout storage = group(getString(R.string.firmware_storage_title));
+            row(storage, getString(R.string.firmware_storage_clear),
+                    getString(R.string.firmware_storage_size, Setup.bytes(cachedFirmware)),
+                    v -> confirmFirmwareCleanup(current));
         }
         if (current.ios()) {
             row(g, getString(R.string.ipa_pick), getString(R.string.ipa_pick_detail, current.system),
@@ -298,6 +305,26 @@ public final class SettingsActivity extends Activity {
         g = group(null);
         row(g, getString(R.string.settings_about), null, v -> go(Page.ABOUT));
         row(g, getString(R.string.settings_licenses), null, v -> go(Page.LICENSES));
+    }
+
+    /** Only removes downloaded source files, never an installed guest or its data. */
+    private void confirmFirmwareCleanup(Device device) {
+        if (DownloadService.running() || device != Device.current(this) || !device.installed(this)) {
+            android.widget.Toast.makeText(this, R.string.firmware_storage_busy, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.firmware_storage_clear)
+                .setMessage(R.string.firmware_storage_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.firmware_storage_clear, (dialog, which) -> {
+                    if (DownloadService.running() || device != Device.current(this) || !device.installed(this)) {
+                        android.widget.Toast.makeText(this, R.string.firmware_storage_busy, android.widget.Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    FirmwareDownload.delete(this);
+                    render();
+                }).show();
     }
 
     private void chooseRefreshMode(Gpu.RefreshMode current) {
