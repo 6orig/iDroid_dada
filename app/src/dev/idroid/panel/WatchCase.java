@@ -3,12 +3,15 @@
 package dev.idroid.panel;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.content.SharedPreferences;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.os.SystemClock;
@@ -36,7 +39,8 @@ import java.util.function.Supplier;
  * from the far side to the near one), and the panel is drawn and touched through the same
  * view of it (PanelView.pose). A band goes through the case, bent
  * away behind it; one button at the bottom takes it off and puts it back, and the one beside
- * it changes its colour. All of it is drawn here, from nothing but shapes.
+ * it changes its colour. The default front view uses the supplied watch artwork; the
+ * interactive angled and alternate-band views are drawn from shapes.
  */
 final class WatchCase extends View {
     /** Of the panel's width: the case around the panel, and how far the crown and the button stand out. */
@@ -80,6 +84,12 @@ final class WatchCase extends View {
     /** The bands' colours, the dark ones first: midnight (the first worn), black, navy, forest, plum, starlight, orange. */
     private static final int[] BANDS = {0xFF20242E, 0xFF19191B, 0xFF21355A, 0xFF2E3B30, 0xFF4A2632, 0xFFE4DDCD, 0xFFE2632B};
 
+    // Artwork coordinates: the active glass is (338, 292)–(748, 796) in the original.
+    // Draw only the surrounding case and strap; the live panel remains visible through it.
+    private static final Rect WATCH_ART_SOURCE = new Rect(295, 120, 805, 960);
+    private final RectF watchArtBounds = new RectF();
+    private final Bitmap watchArt;
+    private final Paint watchArtPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final PanelView panel;
     private final Supplier<PanelLink> link;
     private final RectF screen = new RectF(), body = new RectF(), crown = new RectF(), button = new RectF();
@@ -125,6 +135,7 @@ final class WatchCase extends View {
     WatchCase(Context context, PanelView panel, Supplier<PanelLink> link) {
         super(context);
         this.panel = panel;
+        watchArt = BitmapFactory.decodeResource(getResources(), R.drawable.watch_reference);
         this.link = link;
         slop = ViewConfiguration.get(context).getScaledTouchSlop();
         line.setStyle(Paint.Style.STROKE);
@@ -142,6 +153,8 @@ final class WatchCase extends View {
         panel.screen(screen);
         float w = screen.width(), h = screen.height(), b = w * BEZEL;
         body.set(screen.left - b, screen.top - b, screen.right + b, screen.bottom + b);
+        watchArtBounds.set(screen.left - w * 43f / 410f, screen.top - h * 172f / 504f,
+                screen.right + w * 57f / 410f, screen.bottom + h * 164f / 504f);
         float crownTop = screen.top + h * (CROWN_AT - CROWN_LONG / 2), buttonTop = screen.top + h * (BUTTON_AT - BUTTON_LONG / 2);
         crown.set(body.right, crownTop, body.right + w * CROWN_OUT, crownTop + h * CROWN_LONG);
         button.set(body.right, buttonTop, body.right + w * BUTTON_OUT, buttonTop + h * BUTTON_LONG);
@@ -488,6 +501,14 @@ final class WatchCase extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (screen.isEmpty()) return;
+        if (straight() && band && colour == 0 && watchArt != null) {
+            c.save();
+            c.clipOutPath(screenShape);
+            c.drawBitmap(watchArt, WATCH_ART_SOURCE, watchArtBounds, watchArtPaint);
+            c.restore();
+            buttons(c);
+            return;
+        }
         float w = screen.width(), depth = w * DEPTH, outer = w * (PanelView.WATCH_CORNER + BEZEL);
         boolean front = frontSeen(), back = backSeen();
         c.save();

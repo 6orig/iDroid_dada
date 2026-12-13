@@ -84,7 +84,7 @@ final class Kernel {
             // 只在启动时读取一次，保证内核与 GPU 使用同一个分辨率。
             PowerManager power = quality == PhoneDisplay.AUTO ? c.getSystemService(PowerManager.class) : null;
             try {
-                display = new PhoneDisplay(prefs.getInt(PhoneDisplay.WIDTH, 390), quality,
+                display = new PhoneDisplay(prefs.getInt(PhoneDisplay.WIDTH, PhoneDisplay.defaultWidth(android.os.Build.MANUFACTURER, android.os.Build.DEVICE)), quality,
                         power != null && power.isPowerSaveMode()).effective(extra);
             } catch (IllegalArgumentException e) {
                 return launchFailed(c, boot, "Invalid phone display option", e);

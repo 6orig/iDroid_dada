@@ -6,6 +6,11 @@ public final class PhoneDisplayTest {
         if (!new PhoneDisplay(-1, 0).standard()) throw new AssertionError();
         if (!new PhoneDisplay(390, 3).mode().equals("1170x2532")) throw new AssertionError();
         if (!new PhoneDisplay(390, 2).mode().equals("780x1688")) throw new AssertionError();
+        if (!new PhoneDisplay(400, 3).spec().equals("1200x2670@3")) throw new AssertionError();
+        if (!new PhoneDisplay(400, 2).spec().equals("800x1780@2")) throw new AssertionError();
+        if (PhoneDisplay.defaultWidth("Xiaomi", "dada") != 400
+                || PhoneDisplay.defaultWidth("Xiaomi", "other") != 390
+                || PhoneDisplay.defaultWidth("other", "dada") != 390) throw new AssertionError();
         PhoneDisplay stock = new PhoneDisplay(390, 3);
         if (stock.effective(java.util.Collections.emptyList()) != null) throw new AssertionError();
         if (!stock.effective(java.util.Arrays.asList("--phone-display", stock.spec(),

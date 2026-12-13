@@ -5,7 +5,7 @@ package dev.idroid.panel;
 final class PhoneDisplay {
     static final String PREFS = "phone-display", WIDTH = "points", SCALE = "scale";
     static final int AUTO = -1;
-    static final int[] WIDTHS = {320, 346, 390, 460, 520};
+    static final int[] WIDTHS = {320, 346, 390, 400, 460, 520};
     final int points, quality, scale, width, height;
 
     PhoneDisplay(int requested, int quality) {
@@ -19,8 +19,14 @@ final class PhoneDisplay {
         this.quality = quality == AUTO || quality == 2 ? quality : 3;
         scale = this.quality == AUTO ? (saving ? 2 : 3) : this.quality;
         width = points * scale;
-        // Round in points first so both backing scales have the same layout and even pixels.
-        height = 2 * Math.round(points * 422f / 390f) * scale;
+        // Xiaomi 15 uses a taller 400 x 890 point layout. Other layouts retain the iPhone aspect.
+        // Calculate in points so both backing scales have the same layout and even pixels.
+        height = (points == 400 ? 890 : 2 * Math.round(points * 422f / 390f)) * scale;
+    }
+
+    /** Xiaomi 15 (dada) has a 1200 x 2670 panel. Respect any saved user choice. */
+    static int defaultWidth(String manufacturer, String device) {
+        return "Xiaomi".equalsIgnoreCase(manufacturer) && "dada".equalsIgnoreCase(device) ? 400 : 390;
     }
 
     String spec() { return mode() + "@" + scale; }

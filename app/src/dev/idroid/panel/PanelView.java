@@ -79,13 +79,12 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     private final float defaultAspect;
     /**
      * A watch: its panel is small, as a watch's is, with round corners, in a case (WatchCase).
-     * It is drawn a whole number of times its own pixels, the most that leaves WATCH_FILL of
-     * this screen's width to it (the case and the crown take the rest): twice on a phone, so
-     * every watch is about as large as the largest is in the hand, and sharp.
+     * WATCH_FILL leaves room for the case and crown while keeping the display easy to read.
+     * Fractional scaling avoids shrinking the screen to the next integer pixel multiple.
      */
     private final boolean watch;
     private final boolean mac;
-    private static final float WATCH_FILL = 0.70f;
+    private static final float WATCH_FILL = 0.80f;
     static final float WATCH_CORNER = 0.2f;
     private volatile float pixelScale;  // this screen's pixels for one of the panel's
     /**
@@ -446,8 +445,6 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         if (watch) {
             w *= WATCH_FILL;
             if (panelWidth == 0) panelWidth = Device.WATCH.panelWidth;
-            // Whole pixels where there is room for two or more of them; a small window takes what fits.
-            if (w >= 2 * panelWidth) w = (float) Math.floor(w / panelWidth) * panelWidth;
         }
         h = w / aspect;
         pixelScale = panelWidth > 0 ? w / panelWidth : 0;
