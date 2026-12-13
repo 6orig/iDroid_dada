@@ -14,7 +14,7 @@ import android.widget.Toast;
 
 /** A deliberate choice of guest before starting anything, including on first launch. */
 public final class LauncherActivity extends Activity {
-    private boolean switching;
+    private boolean switching, opening;
     private LinearLayout body;
     private Ui ui;
 
@@ -35,14 +35,21 @@ public final class LauncherActivity extends Activity {
 
     private void render() {
         body.removeAllViews();
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        LinearLayout.LayoutParams logoSize = new LinearLayout.LayoutParams(ui.dp(64), ui.dp(64));
+        logoSize.bottomMargin = ui.dp(24);
+        body.addView(logo, logoSize);
         TextView eyebrow = ui.label(body, getString(R.string.launcher_eyebrow), 14, ui.accent);
         eyebrow.setTypeface(Typeface.DEFAULT_BOLD);
         TextView title = ui.label(body, getString(R.string.launcher_title), 32, ui.textPrimary);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setPadding(0, ui.dp(12), 0, ui.dp(4));
         ui.label(body, getString(R.string.launcher_description), 15, ui.textSecondary);
-        LinearLayout systems = ui.card(body, getString(R.string.launcher_systems));
+        TextView heading = ui.label(body, getString(R.string.launcher_systems), 14, ui.textSecondary);
+        heading.setPadding(ui.dp(4), ui.dp(28), 0, ui.dp(4));
         for (Device device : Device.listed()) {
+            LinearLayout systems = ui.card(body, null);
             String detail = device.name + " · " + device.system + " " + device.version;
             if (device == Device.current(this)) detail += " · " + getString(R.string.settings_device_current);
             ui.row(systems, device.system, detail, v -> launch(device));
@@ -57,10 +64,10 @@ public final class LauncherActivity extends Activity {
         }
     }
 
-    @Override protected void onResume() { super.onResume(); if (body != null) render(); }
+    @Override protected void onResume() { super.onResume(); opening = false; if (body != null) render(); }
 
     private void launch(Device device) {
-        if (switching) return;
+        if (switching || opening) return;
         if (device == Device.current(this)) { openGuest(); return; }
         if (DownloadService.running()) {
             Toast.makeText(this, R.string.settings_device_busy, Toast.LENGTH_LONG).show();
@@ -84,5 +91,9 @@ public final class LauncherActivity extends Activity {
                 }).show();
     }
 
-    private void openGuest() { startActivity(new Intent(this, MainActivity.class)); }
+    private void openGuest() {
+        if (opening) return;
+        opening = true;
+        startActivity(new Intent(this, MainActivity.class));
+    }
 }
