@@ -59,14 +59,14 @@ jobs:
           JAR="$SDK/platforms/android-36/android.jar"
           mkdir -p build/ui-check/gen build/ui-check/classes
           check_ui() {
-            "$BT/aapt2" compile --dir app/res -o build/ui-check/res.zip
+            "$BT/aapt2" compile --dir app/res -o build/ui-check/res.zip || return
             "$BT/aapt2" link --debug-mode -o build/ui-check/base.apk -I "$JAR" \
-              --manifest app/AndroidManifest.xml --java build/ui-check/gen build/ui-check/res.zip
+              --manifest app/AndroidManifest.xml --java build/ui-check/gen build/ui-check/res.zip || return
             javac --release 8 -Xlint:-options -cp "$JAR" -d build/ui-check/classes \
-              $(find app/src build/ui-check/gen -name '*.java')
+              $(find app/src build/ui-check/gen -name '*.java') || return
             javac --release 8 -cp build/ui-check/classes -d build/ui-check/classes \
-              tests/android/GraphicsPolicyTest.java tests/android/PhoneDisplayTest.java
-            java -cp build/ui-check/classes dev.idroid.panel.GraphicsPolicyTest
+              tests/android/GraphicsPolicyTest.java tests/android/PhoneDisplayTest.java || return
+            java -cp build/ui-check/classes dev.idroid.panel.GraphicsPolicyTest || return
             java -cp build/ui-check/classes dev.idroid.panel.PhoneDisplayTest
           }
           if ! check_ui 2>&1 | tee build/ui-check.log; then
