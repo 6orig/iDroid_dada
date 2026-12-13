@@ -1,10 +1,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="app_name">iDroid Pro</string>
-    <string name="launcher_eyebrow">iDROID PRO · 0.8</string>
+    <string name="launcher_eyebrow">iDROID PRO · 0.8.1</string>
     <string name="launcher_title">Choose a system</string>
     <string name="launcher_description">Choose what to start. Each system needs its own setup and firmware.</string>
     <string name="launcher_systems">Your systems</string>
+    <string name="launcher_installed">Installed</string>
+    <string name="launcher_download_size">About %1$s to download</string>
     <string name="launcher_settings_detail">Display, performance, graphics and diagnostics</string>
     <string name="launcher_switching">Switching systems…</string>
     <string name="screen_size_title">Screen size</string>

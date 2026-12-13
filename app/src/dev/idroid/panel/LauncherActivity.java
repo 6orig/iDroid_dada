@@ -51,6 +51,8 @@ public final class LauncherActivity extends Activity {
         for (Device device : Device.listed()) {
             LinearLayout systems = ui.card(body, null);
             String detail = device.name + " · " + device.system + " " + device.version;
+            detail += "\n" + (device.installed(this) ? getString(R.string.launcher_installed)
+                    : getString(R.string.launcher_download_size, Setup.bytes(device.downloadTotal())));
             if (device == Device.current(this)) detail += " · " + getString(R.string.settings_device_current);
             ui.row(systems, device.system, detail, v -> launch(device));
         }
