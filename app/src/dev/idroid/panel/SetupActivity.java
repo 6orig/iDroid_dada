@@ -44,7 +44,7 @@ public final class SetupActivity extends Activity {
 
     private Step step = Step.WELCOME;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private TextView stepLabel, title;
+    private TextView stepLabel, title, localPicker;
     private LinearLayout body;
     private ScrollView scroll;
     private Button back, next;
@@ -78,9 +78,24 @@ public final class SetupActivity extends Activity {
         root.setPadding(pad, dp(32), pad, dp(16));
 
         stepLabel = text(root, "", 13, GREY);
-        title = text(root, "", 28, WHITE);
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        title = new TextView(this);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        title.setTextColor(WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setPadding(0, dp(4), 0, dp(16));
+        heading.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        localPicker = new TextView(this);
+        localPicker.setText("＋");
+        localPicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        localPicker.setTextColor(GREEN);
+        localPicker.setGravity(Gravity.CENTER);
+        localPicker.setContentDescription(getString(R.string.local_open));
+        localPicker.setOnClickListener(v -> openLocalIPSW());
+        localPicker.setVisibility(View.GONE);
+        heading.addView(localPicker, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        root.addView(heading);
 
         scroll = new ScrollView(this);
         body = new LinearLayout(this);
@@ -159,6 +174,7 @@ public final class SetupActivity extends Activity {
 
     private void render() {
         body.removeAllViews();
+        localPicker.setVisibility(canPickLocal() ? View.VISIBLE : View.GONE);
         progress = null;
         java.util.List<Step> steps = steps();
         int n = steps.indexOf(step), of = steps.size() - 1;
@@ -555,13 +571,8 @@ public final class SetupActivity extends Activity {
         }
         if (!DownloadService.running() && FirmwareInstall.status.phase == FirmwareInstall.Phase.FAILED)
             text(body, FirmwareInstall.status.error, 15, RED);
-        if (!DownloadService.running() && !FirmwareDownload.downloaded(this)
-                && FirmwareDownload.have(this) == 0 && Setup.storageOkLocal(this)) {
-            button(body, getString(R.string.local_open), v -> {
-                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
-                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivityForResult(pick, 42);
-            });
+        if (canPickLocal()) {
+            button(body, getString(R.string.local_open), v -> openLocalIPSW());
             text(body, getString(R.string.local_hint), 14, GREY);
         }
         if (FirmwareDownload.downloaded(this)) {
@@ -636,13 +647,31 @@ public final class SetupActivity extends Activity {
                 .show();
     }
 
+    /** Use the same preconditions for the header action, guide button and picker result. */
+    private boolean canPickLocal() {
+        return step == Step.FIRMWARE && !DownloadService.running() && !Kernel.hasFirmware(this)
+                && !FirmwareDownload.downloaded(this) && FirmwareDownload.have(this) == 0
+                && Setup.storageOkLocal(this);
+    }
+
+    private void openLocalIPSW() {
+        if (!canPickLocal()) return;
+        // Providers often report IPSWs as ZIP or octet-stream, and some provide no MIME at all.
+        // Keep them visible; fwprep checks the selected archive's actual structure and contents.
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                .addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(pick, 42);
+        } catch (android.content.ActivityNotFoundException e) {
+            android.widget.Toast.makeText(this, R.string.local_no_picker, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == 42 && result == RESULT_OK && data != null && data.getData() != null
-                && !DownloadService.running() && !Kernel.hasFirmware(this)
-                && !FirmwareDownload.downloaded(this) && FirmwareDownload.have(this) == 0
-                && Setup.storageOkLocal(this)) {
+                && canPickLocal()) {
             DownloadService.startLocal(this, data.getData());
             main.postDelayed(this::render, 100);
         }

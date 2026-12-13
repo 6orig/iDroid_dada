@@ -78,6 +78,10 @@ jobs:
           go-version-file: tools/fwprep/go.mod
           cache-dependency-path: tools/fwprep/go.sum
 
+      - name: Validate local IPSW handling
+        working-directory: tools/fwprep
+        run: ./with-apfs.sh test -run '^TestLocalIPSW$' .
+
       # reims-vgpu's build (Rust) is most of the time: its dependencies, its target directory and
       # the two working copies themselves are kept between runs, per pinned sources (gpu/sources.lock)
       # and patches. scripts/gpu-sources.sh is in no key: a change to it changes no source, and it

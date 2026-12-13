@@ -151,6 +151,7 @@
     <string name="pad_zoom_panel">Use two fingers to zoom the iPad screen</string>
 
     <string name="local_open">Open local IPSW</string>
+    <string name="local_no_picker">No file picker is available on this device.</string>
     <string name="local_install">Preparing from local IPSW</string>
     <string name="local_cancel">Cancel preparation</string>
     <string name="local_hint">Select the original iPhone 14 IPSW from local storage. Small Apple key requests may still be needed.</string>

@@ -43,6 +43,22 @@ func testLocalIPSW(t *testing.T, localMembers []ipswMember) {
 		return b.Bytes()
 	}
 	raw := build(false, false)
+	if _, err := parseLocalIPSW(bytes.NewReader(raw), int64(len(raw)), nil); err == nil {
+		t.Fatal("empty firmware member list accepted")
+	}
+	if _, err := parseLocalIPSW(bytes.NewReader(raw[:len(raw)-10]), int64(len(raw)-10), localMembers); err == nil {
+		t.Fatal("truncated archive accepted")
+	}
+	wrongSize := append([]ipswMember(nil), localMembers...)
+	wrongSize[0].size++
+	if _, err := parseLocalIPSW(bytes.NewReader(raw), int64(len(raw)), wrongSize); err == nil {
+		t.Fatal("wrong-sized firmware member accepted")
+	}
+	missing := append([]ipswMember(nil), localMembers...)
+	missing[0].name = "missing-tree.im4p"
+	if _, err := parseLocalIPSW(bytes.NewReader(raw), int64(len(raw)), missing); err == nil {
+		t.Fatal("missing firmware member accepted")
+	}
 	a, e := parseLocalIPSW(bytes.NewReader(raw), int64(len(raw)), localMembers)
 	if e != nil {
 		t.Fatal(e)
