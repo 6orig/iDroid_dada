@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The supplied robot silhouette tinted with the wallpaper's Material You palette. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_launcher_themed"
+    android:tint="@android:color/system_accent1_100"
+    android:gravity="fill" />
