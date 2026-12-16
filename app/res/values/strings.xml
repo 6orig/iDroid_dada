@@ -335,4 +335,7 @@
     <string name="running_channel">System running</string>
     <string name="running_title">iOS is running</string>
     <string name="running_text">Kept running in the background, so its notifications and timers go on.</string>
+    <string name="nav_panel_size">iOS size</string>
+    <string name="nav_keep_awake">Keep awake</string>
+    <string name="nav_share_logs">Share logs</string>
 </resources>

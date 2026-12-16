@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material You: on Android 12 and later the settings and the first-run guide take their
+         roles from the wallpaper's palette (the system's accent and neutral tones), as the
+         rest of the system does. Only the roles change: a screen still names a role, never a
+         colour, and the panel itself stays black. Older versions keep values/colors.xml. The
+         error and warning colours have no system tone, so they stay as they are. -->
+    <color name="bg">@android:color/system_neutral1_1000</color>
+    <color name="card">@android:color/system_neutral1_900</color>
+    <color name="line">@android:color/system_neutral2_700</color>
+    <color name="text_primary">@android:color/system_neutral1_100</color>
+    <color name="text_secondary">@android:color/system_neutral2_300</color>
+    <color name="accent">@android:color/system_accent1_200</color>
+    <color name="ok">@android:color/system_accent2_200</color>
+    <color name="info">@android:color/system_accent1_300</color>
+    <color name="warn">#FFFFB340</color>
+    <color name="error">#FFFF453A</color>
+    <color name="dialog_message">@android:color/system_neutral2_200</color>
+    <color name="dialog_input_fill">@android:color/system_neutral1_800</color>
+</resources>

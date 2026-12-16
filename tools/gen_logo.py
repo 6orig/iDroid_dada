@@ -52,8 +52,8 @@ LEAF = "M-1,-86C8,-106 32,-117 50,-113C43,-96 23,-80 -1,-86Z"  # from inside the
 BELLY_X, BELLY_Y, APPLE_SCALE = 0, 22, 0.47
 
 # In the icon's 108 x 108 canvas (the launcher shows its middle 72 x 72, masked): the
-# picture's middle (it reaches from -150 to 74) at the canvas's, 0.24 dp to a unit.
-UNIT, MIDDLE_Y = 0.24, -38
+# picture's middle (it reaches from -150 to 74) at the canvas's, 0.19 dp to a unit.
+UNIT, MIDDLE_Y = 0.19, -38
 
 
 def lerp(a, b, u):

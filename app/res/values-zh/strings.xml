@@ -332,4 +332,7 @@
     <string name="running_channel">系统运行中</string>
     <string name="running_title">iOS 正在运行</string>
     <string name="running_text">在后台保持运行，以便通知和计时器继续工作。</string>
+    <string name="nav_panel_size">iOS 大小</string>
+    <string name="nav_keep_awake">保持屏幕常亮</string>
+    <string name="nav_share_logs">分享日志</string>
 </resources>

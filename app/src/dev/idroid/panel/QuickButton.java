@@ -4,6 +4,7 @@ package dev.idroid.panel;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.view.DisplayCutout;
 import android.view.MotionEvent;
@@ -34,7 +35,10 @@ final class QuickButton extends FrameLayout {
         margin = Math.round(12 * density);
         slop = ViewConfiguration.get(context).getScaledTouchSlop();
         button = new ImageButton(context);
-        button.setBackground(background);
+        // The circle is drawn at 36dp inside a 48dp touch area, and rests at 30% opacity.
+        int inset = Math.round(6 * density);
+        button.setBackground(new InsetDrawable(background, inset));
+        button.setAlpha(.3f);
         button.setImageResource(R.drawable.nav_assist);
         button.setScaleType(ImageButton.ScaleType.CENTER);
         button.setContentDescription(context.getString(R.string.nav_title));

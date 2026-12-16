@@ -7,9 +7,9 @@
     android:viewportHeight="108">
     <group
         android:translateX="54"
-        android:translateY="63.12"
-        android:scaleX="0.24"
-        android:scaleY="0.24">
+        android:translateY="61.22"
+        android:scaleX="0.19"
+        android:scaleY="0.19">
         <path android:strokeColor="#F5F5F7" android:strokeWidth="8.4" android:strokeLineCap="round" android:pathData="M-40,-119L-56.4,-149.9M40,-119L56.4,-149.9" />
         <path android:fillColor="#F5F5F7" android:fillType="evenOdd" android:pathData="M-84,-52A84,84 0 0 1 84,-52ZM-45.8,-90A8.8,8.8 0 1 0 -28.2,-90A8.8,8.8 0 1 0 -45.8,-90ZM28.2,-90A8.8,8.8 0 1 0 45.8,-90A8.8,8.8 0 1 0 28.2,-90Z" />
         <path android:fillColor="#F5F5F7" android:pathData="M-116,-32A12,12 0 0 1 -92,-32L-92,28A12,12 0 0 1 -116,28ZM92,-32A12,12 0 0 1 116,-32L116,28A12,12 0 0 1 92,28Z" />

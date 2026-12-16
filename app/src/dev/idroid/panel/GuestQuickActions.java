@@ -15,6 +15,11 @@ import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.WindowManager;
+import android.view.animation.OvershootInterpolator;
+import android.widget.SeekBar;
+import java.io.File;
+import java.io.IOException;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -28,6 +33,8 @@ import android.widget.Toast;
 /** Guest actions shared by the settings entry and the optional panel button. */
 final class GuestQuickActions {
     static final String ACTION = "dev.idroid.panel.GUEST_QUICK_ACTIONS";
+    /** The iOS picture's share of the screen, 20 to 100 percent, and whether the screen stays on. */
+    static final String SIZE = "panel-size", AWAKE = "keep-awake";
     private final MainActivity activity;
     private final PanelView panel;
     private final Ui ui;
@@ -49,6 +56,8 @@ final class GuestQuickActions {
 
     void setActive(boolean active) {
         this.active = active;
+        applyAwake();
+        panel.post(this::applyPanelSize);
         if (active) prefs.registerOnSharedPreferenceChangeListener(changed);
         else {
             prefs.unregisterOnSharedPreferenceChangeListener(changed);
@@ -82,6 +91,15 @@ final class GuestQuickActions {
         return g;
     }
 
+    /** A menu tile in the palette: the card colour with a hairline of the line colour. */
+    private GradientDrawable tile() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(ui.card);
+        g.setCornerRadius(dp(17));
+        g.setStroke(dp(1), ui.line);
+        return g;
+    }
+
     private LinearLayout.LayoutParams cell() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(52));
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
@@ -101,8 +119,8 @@ final class GuestQuickActions {
         b.setTooltipText(activity.getString(label));
         b.setImageResource(icon);
         b.setScaleType(ImageView.ScaleType.CENTER);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x66ffffff),
-                background(17, 0x558f99a8, 0x50293442), null));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.accent & 0x66ffffff),
+                tile(), null));
         b.setOnClickListener(v -> { close(); action.run(); });
         row.addView(b, cell());
         return b;
@@ -150,15 +168,42 @@ final class GuestQuickActions {
         net.setTextColor(ui.textPrimary);
         net.setPadding(0, dp(2), 0, dp(8));
         box.addView(net);
-        Runnable refresh = new Runnable() {
-            public void run() {
-                net.setText("Android · " + network());
-                net.postDelayed(this, 2000);
+        int percent = prefs.getInt(SIZE, 100);
+        TextView sizeText = new TextView(activity);
+        sizeText.setTextSize(12);
+        sizeText.setTextColor(ui.textSecondary);
+        sizeText.setPadding(dp(4), 0, dp(4), dp(2));
+        sizeText.setText(activity.getString(R.string.nav_panel_size) + " · " + percent + "%");
+        box.addView(sizeText);
+        SeekBar size = new SeekBar(activity);
+        size.setMax(80);
+        size.setProgress(percent - 20);
+        size.setProgressTintList(ColorStateList.valueOf(ui.accent));
+        size.setThumbTintList(ColorStateList.valueOf(ui.accent));
+        size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean user) {
+                if (!user) return;
+                int value = 20 + p;
+                setPanelSize(value);
+                sizeText.setText(activity.getString(R.string.nav_panel_size) + " · " + value + "%");
             }
+            public void onStartTrackingTouch(SeekBar s) { }
+            public void onStopTrackingTouch(SeekBar s) { }
+        });
+        box.addView(size, new LinearLayout.LayoutParams(dp(180), LinearLayout.LayoutParams.WRAP_CONTENT));
+        // Woken by the system when the network changes, instead of re-reading it every two seconds
+        // while the menu is open.
+        Runnable update = () -> net.setText("Android · " + network());
+        ConnectivityManager.NetworkCallback watch = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(android.net.Network n) { net.post(update); }
+            @Override public void onLost(android.net.Network n) { net.post(update); }
+            @Override public void onCapabilitiesChanged(android.net.Network n, NetworkCapabilities c) { net.post(update); }
         };
-        refresh.run();
+        update.run();
+        ConnectivityManager cm = activity.getSystemService(ConnectivityManager.class);
+        cm.registerDefaultNetworkCallback(watch);
         dialog.setOnDismissListener(d -> {
-            net.removeCallbacks(refresh);
+            cm.unregisterNetworkCallback(watch);
             if (d == dialog) dialog = null;
             updateButton();
         });
@@ -175,6 +220,9 @@ final class GuestQuickActions {
         LinearLayout middle = row(box);
         button(middle, R.drawable.nav_wifi, R.string.nav_wifi, () -> guest('W'));
         button(middle, R.drawable.nav_location, R.string.nav_location, () -> guest('L'));
+        LinearLayout extra = row(box);
+        button(extra, R.drawable.ic_keep_awake, R.string.nav_keep_awake, this::toggleAwake);
+        button(extra, R.drawable.ic_share_logs, R.string.nav_share_logs, this::shareLogs);
         if (Build.VERSION.SDK_INT >= 34)
             button(row(box), R.drawable.nav_output, R.string.nav_output, this::mediaOutput);
         LinearLayout bottom = row(box);
@@ -188,8 +236,50 @@ final class GuestQuickActions {
         w.setBackgroundDrawable(ui.sheet(dp(28)));
         if (Build.VERSION.SDK_INT >= 31) w.setBackgroundBlurRadius(dp(20));
         w.setLayout(dp(206), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        scroll.setScaleX(.86f);
+        scroll.setScaleY(.86f);
+        scroll.setAlpha(0f);
         dialog.show();
+        scroll.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(280)
+                .setInterpolator(new OvershootInterpolator(1.1f)).start();
         updateButton();
+    }
+
+    private void setPanelSize(int percent) {
+        prefs.edit().putInt(SIZE, percent).apply();
+        applyPanelSize();
+    }
+
+    /** The iOS picture at the chosen share of the screen. It scales the view, so no restart. */
+    private void applyPanelSize() {
+        float s = prefs.getInt(SIZE, 100) / 100f;
+        panel.setPivotX(panel.getWidth() / 2f);
+        panel.setPivotY(panel.getHeight() / 2f);
+        panel.setScaleX(s);
+        panel.setScaleY(s);
+    }
+
+    /** The screen stays on while the quick actions are shown and the option is on. */
+    private void applyAwake() {
+        android.view.Window w = activity.getWindow();
+        if (active && prefs.getBoolean(AWAKE, false)) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private void toggleAwake() {
+        prefs.edit().putBoolean(AWAKE, !prefs.getBoolean(AWAKE, false)).apply();
+        applyAwake();
+    }
+
+    private void shareLogs() {
+        new Thread(() -> {
+            try {
+                File zip = LogShare.collect(activity);
+                activity.runOnUiThread(() -> LogShare.share(activity, zip));
+            } catch (IOException failed) {
+                activity.runOnUiThread(this::unavailable);
+            }
+        }, "share logs").start();
     }
 
     private void restart() {
